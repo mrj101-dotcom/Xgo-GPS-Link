@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xgo GPS Link v1.1 — Connect any GPS device</title>
+<title>Xgo GPS Link v1.2 — Connect any GPS device</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#e5e7eb}
@@ -12,7 +12,7 @@ h1{font-size:20px;margin:0}
 .badge{background:#f59e0b;color:#111827;font-weight:700;font-size:12px;padding:4px 8px;border-radius:999px}
 .badge.demo{background:#38bdf8;color:#082f49}
 main{max-width:960px;margin:0 auto;padding:16px}
-.card{background:rgba(17,24,39,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #1f2937;border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 10px 28px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3)}
+.card{background:#111827;border:1px solid #1f2937;border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 10px 28px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3);content-visibility:auto;contain-intrinsic-size:220px}
 h2{margin:0 0 8px;font-size:17px}
 p{color:#9ca3af;line-height:1.5}
 label{display:block;font-size:13px;color:#9ca3af;margin:10px 0 4px}
@@ -25,8 +25,8 @@ button.danger{background:#7f1d1d;color:#fee2e2}
 .provider{display:flex;gap:10px;align-items:flex-start;border:1px solid #374151;border-radius:10px;padding:12px;margin:8px 0;cursor:pointer}
 .provider.selected{border-color:#38bdf8;background:#0c1a2e}
 .provider input{width:auto;margin-top:3px}
-.map{height:220px;background:#0f2a1e;border-radius:10px;position:relative;overflow:hidden}
-.map .pin{position:absolute;width:22px;height:22px;border-radius:50%;background:#22c55e;border:3px solid #fff;font-size:11px;display:flex;align-items:center;justify-content:center;color:#052e16;font-weight:800}
+.map{height:220px;background:#0f2a1e;border-radius:10px;position:relative;overflow:hidden;contain:layout style}
+.map .pin{position:absolute;width:22px;height:22px;border-radius:50%;background:#22c55e;border:3px solid #fff;font-size:11px;display:flex;align-items:center;justify-content:center;color:#052e16;font-weight:800;will-change:transform}
 .map .road{position:absolute;background:#334155}
 .stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1f2937}
 .stat:last-child{border-bottom:0}
@@ -56,7 +56,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus
 <header>
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
   <h1>Xgo GPS Link</h1>
-  <span class="badge">v1.1</span>
+  <span class="badge">v1.2</span>
   <span class="badge demo" id="modeBadge">DEMO MODE</span>
   <span style="margin-left:auto;color:#9ca3af;font-size:13px">Connect any GPS device — no tracker built in</span>
 </header>
@@ -122,7 +122,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus
     <p>Providers: Generic GPS tracker (HTTP/JSON feed), Geotab (API), Phone GPS (browser geolocation — your browser will ask permission), or Demo mode.</p>
   </div>
 </main>
-<footer>Xgo GPS Link v1.1 · Demo mode by default · No real GPS, no real vehicle location · Only track a vehicle you own, with the driver knowing · Privacy: setup is stored in this browser only; the demo log is session-only and is not saved or sent anywhere</footer>
+<footer>Xgo GPS Link v1.2 · Demo mode by default · No real GPS, no real vehicle location · Only track a vehicle you own, with the driver knowing · Privacy: setup is stored in this browser only; the demo log is session-only and is not saved or sent anywhere</footer>
 <script>
 (function(){
   var providers = [
@@ -132,6 +132,20 @@ button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus
     {id:'demo', name:'Demo mode (simulated device)', help:'No device needed. Shows 1 simulated vehicle on a demo map so you can try the layout.'}
   ];
   var selected = 'demo';
+  // v1.2 perf: cache DOM nodes once instead of getElementById on every
+  // setMode / interval tick.
+  var elModeBadge = document.getElementById('modeBadge');
+  var elStatLat = document.getElementById('statLat');
+  var elStatLng = document.getElementById('statLng');
+  var elStatSpeed = document.getElementById('statSpeed');
+  var elStatUpdated = document.getElementById('statUpdated');
+  var elStatSource = document.getElementById('statSource');
+  var elLiveNote = document.getElementById('liveNote');
+  var elProviderHelp = document.getElementById('providerHelp');
+  var elUrlField = document.getElementById('urlField');
+  var elKeyField = document.getElementById('keyField');
+  var elApiUrl = document.getElementById('apiUrl');
+  var elApiKey = document.getElementById('apiKey');
   var demoLogReady = false;
   var demoLogList = document.getElementById('demo-log-list');
   var demoLogEmpty = document.getElementById('demo-log-empty');
@@ -165,12 +179,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus
     var items = list.querySelectorAll('.provider');
     items.forEach(function(el){ el.classList.toggle('selected', el.dataset.id===id); el.querySelector('input').checked = (el.dataset.id===id); });
     var p = providers.find(function(x){return x.id===id;});
-    document.getElementById('providerHelp').textContent = p.help;
+    elProviderHelp.textContent = p.help;
     var isPhone = id==='phone', isDemo = id==='demo';
-    document.getElementById('urlField').style.display = (isPhone||isDemo) ? 'none' : '';
-    document.getElementById('keyField').style.display = (isPhone||isDemo) ? 'none' : '';
-    document.getElementById('apiUrl').value = '';
-    document.getElementById('apiKey').value = '';
+    elUrlField.style.display = (isPhone||isDemo) ? 'none' : '';
+    elKeyField.style.display = (isPhone||isDemo) ? 'none' : '';
+    elApiUrl.value = '';
+    elApiKey.value = '';
     logDemo('Demo: provider selected \u2014 ' + p.name + '.');
   }
   select('demo');
@@ -179,22 +193,21 @@ button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus
     r.className = kind; r.style.display = 'block'; r.textContent = text;
   }
   function setMode(mode, source){
-    var badge = document.getElementById('modeBadge');
-    badge.textContent = mode === 'demo' ? 'DEMO MODE' : 'CONNECTED — ' + mode.toUpperCase();
-    document.getElementById('statSource').textContent = source;
-    document.getElementById('liveNote').textContent = mode === 'demo'
+    elModeBadge.textContent = mode === 'demo' ? 'DEMO MODE' : 'CONNECTED — ' + mode.toUpperCase();
+    elStatSource.textContent = source;
+    elLiveNote.textContent = mode === 'demo'
       ? 'Demo mode — 1 simulated vehicle on a demo map. No real GPS, no real vehicle, no real location.'
       : 'Connected to your device (' + mode + '). Data below comes only from your configured feed — nothing is invented. If no data arrives, the fields stay blank.';
     if(mode === 'demo'){
-      document.getElementById('statLat').textContent = '— demo —';
-      document.getElementById('statLng').textContent = '— demo —';
-      document.getElementById('statSpeed').textContent = '42 km/h (demo)';
+      elStatLat.textContent = '— demo —';
+      elStatLng.textContent = '— demo —';
+      elStatSpeed.textContent = '42 km/h (demo)';
     } else {
-      document.getElementById('statLat').textContent = 'Waiting for device…';
-      document.getElementById('statLng').textContent = 'Waiting for device…';
-      document.getElementById('statSpeed').textContent = 'Waiting for device…';
+      elStatLat.textContent = 'Waiting for device…';
+      elStatLng.textContent = 'Waiting for device…';
+      elStatSpeed.textContent = 'Waiting for device…';
     }
-    document.getElementById('statUpdated').textContent = new Date().toLocaleTimeString();
+    elStatUpdated.textContent = new Date().toLocaleTimeString();
   }
   document.getElementById('testBtn').addEventListener('click', function(){
     var device = document.getElementById('deviceId').value.trim();
@@ -241,11 +254,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus
     showResult('demo', 'Disconnected. Back to Demo mode.');
   });
   // Demo pin drifts slightly, simulated only.
+  // v1.2 perf: transform (compositor-only, no layout) instead of style.left,
+  // cached nodes, and no work while the tab is hidden.
   var pin = document.getElementById('pin'), x = 180;
   setInterval(function(){
-    if(document.getElementById('modeBadge').textContent !== 'DEMO MODE') return;
-    x = (x + 8) % 320; pin.style.left = x + 'px';
-    document.getElementById('statUpdated').textContent = new Date().toLocaleTimeString();
+    if(document.hidden) return;
+    if(elModeBadge.textContent !== 'DEMO MODE') return;
+    x = (x + 8) % 320; pin.style.transform = 'translateX(' + (x - 180) + 'px)';
+    elStatUpdated.textContent = new Date().toLocaleTimeString();
   }, 4000);
   document.getElementById('demo-log-clear').addEventListener('click', function(){
     if(demoLogList) demoLogList.innerHTML = '';
@@ -255,7 +271,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus
   logDemo('Demo log started \u2014 simulated entries only; nothing is sent anywhere.');
   logDemo('Demo mode by default \u2014 1 simulated vehicle, no real GPS, no live location invented.');
   // Expose for tests
-  window.__gpsLink = {select: select, getSelected: function(){return selected;}, setMode: setMode, logDemo: logDemo};
+  window.__gpsLink = {version: 'v1.2', select: select, getSelected: function(){return selected;}, setMode: setMode, logDemo: logDemo};
 })();
 </script>
 </body>
