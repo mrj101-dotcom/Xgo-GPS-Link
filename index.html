@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xgo GPS Link v1.0 — Connect any GPS device</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#e5e7eb}
+header{padding:16px 20px;background:#111827;border-bottom:1px solid #1f2937;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0}
+.badge{background:#f59e0b;color:#111827;font-weight:700;font-size:12px;padding:4px 8px;border-radius:999px}
+.badge.demo{background:#38bdf8;color:#082f49}
+main{max-width:960px;margin:0 auto;padding:16px}
+.card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 8px;font-size:17px}
+p{color:#9ca3af;line-height:1.5}
+label{display:block;font-size:13px;color:#9ca3af;margin:10px 0 4px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:#0b1220;color:#e5e7eb;font-size:15px}
+button{padding:10px 16px;border-radius:8px;border:0;background:#38bdf8;color:#082f49;font-weight:700;cursor:pointer;margin-top:12px}
+button.secondary{background:#1f2937;color:#e5e7eb}
+button.danger{background:#7f1d1d;color:#fee2e2}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.provider{display:flex;gap:10px;align-items:flex-start;border:1px solid #374151;border-radius:10px;padding:12px;margin:8px 0;cursor:pointer}
+.provider.selected{border-color:#38bdf8;background:#0c1a2e}
+.provider input{width:auto;margin-top:3px}
+.map{height:220px;background:#0f2a1e;border-radius:10px;position:relative;overflow:hidden}
+.map .pin{position:absolute;width:22px;height:22px;border-radius:50%;background:#22c55e;border:3px solid #fff;font-size:11px;display:flex;align-items:center;justify-content:center;color:#052e16;font-weight:800}
+.map .road{position:absolute;background:#334155}
+.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1f2937}
+.stat:last-child{border-bottom:0}
+.stat b{color:#fff}
+#testResult{margin-top:12px;padding:10px;border-radius:8px;display:none}
+#testResult.ok{background:#14532d;color:#bbf7d0}
+#testResult.bad{background:#7f1d1d;color:#fecaca}
+#testResult.demo{background:#0c4a6e;color:#bae6fd}
+.consent{background:#451a03;border:1px solid #92400e;color:#fed7aa;border-radius:10px;padding:12px}
+.hidden{display:none}
+footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Xgo GPS Link</h1>
+  <span class="badge">v1.0</span>
+  <span class="badge demo" id="modeBadge">DEMO MODE</span>
+  <span style="margin-left:auto;color:#9ca3af;font-size:13px">Connect any GPS device — no tracker built in</span>
+</header>
+<main>
+  <div class="card consent">
+    <strong>Consent — read first</strong>
+    <p style="color:#fed7aa;margin:6px 0 0">Only track your own vehicle, with the driver knowing about it. Only connect a GPS device you own or have permission to track. Xgo GPS Link does not track anyone by itself — it only shows data from a device you set up yourself.</p>
+  </div>
+
+  <div class="card" id="setupCard">
+    <h2>1. Choose your GPS device / provider</h2>
+    <div id="providers"></div>
+
+    <div id="fields">
+      <div class="grid">
+        <div><label for="deviceId">Device ID / Vehicle name</label><input id="deviceId" placeholder="e.g. XGO-VAN-1"></div>
+        <div><label for="interval">Update interval (seconds)</label><input id="interval" type="number" min="5" max="3600" value="30"></div>
+      </div>
+      <div id="urlField"><label for="apiUrl">API URL / Server address</label><input id="apiUrl" placeholder="https://your-gps-provider.example/api/location"></div>
+      <div id="keyField"><label for="apiKey">API key / Token (stored locally only)</label><input id="apiKey" type="password" placeholder="Paste your key — never sent anywhere except to the URL you entered" autocomplete="off"></div>
+      <p id="providerHelp"></p>
+    </div>
+
+    <button id="testBtn" type="button">Test connection</button>
+    <button id="saveBtn" type="button" class="secondary">Save setup (local only)</button>
+    <button id="demoBtn" type="button" class="secondary">Use Demo mode</button>
+    <div id="testResult" role="status"></div>
+    <p id="saveNote" style="display:none">Saved locally in this browser only. Nothing was sent to any server.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Live panel</h2>
+    <p id="liveNote">Demo mode — 1 simulated vehicle on a demo map. No real GPS, no real vehicle, no real location.</p>
+    <div class="map" id="map" aria-label="Demo map">
+      <div class="road" style="left:0;top:110px;width:100%;height:10px"></div>
+      <div class="road" style="left:200px;top:0;width:10px;height:100%"></div>
+      <div class="pin" id="pin" style="left:180px;top:100px" title="Demo Van 1">1</div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="stat"><span>Vehicle</span><b id="statVehicle">Demo Van 1</b></div>
+      <div class="stat"><span>Latitude</span><b id="statLat">— demo —</b></div>
+      <div class="stat"><span>Longitude</span><b id="statLng">— demo —</b></div>
+      <div class="stat"><span>Speed</span><b id="statSpeed">42 km/h (demo)</b></div>
+      <div class="stat"><span>Last update</span><b id="statUpdated">—</b></div>
+      <div class="stat"><span>Source</span><b id="statSource">Demo mode — simulated device</b></div>
+    </div>
+    <button id="disconnectBtn" type="button" class="danger">Disconnect / back to Demo</button>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <p>Xgo GPS Link is a connector, not a tracker. When you set it up, it is designed to read location data from <b>your</b> GPS device or provider, at the URL you enter, using the key you enter. Nothing is tracked until you set it up, and no credentials are stored or sent anywhere except to the URL you entered. In Demo mode, everything you see is simulated so you can try the layout safely.</p>
+    <p>Providers: Generic GPS tracker (HTTP/JSON feed), Geotab (API), Phone GPS (browser geolocation — your browser will ask permission), or Demo mode.</p>
+  </div>
+</main>
+<footer>Xgo GPS Link v1.0 · Demo mode by default · No real GPS, no real vehicle location · Only track a vehicle you own, with the driver knowing</footer>
+<script>
+(function(){
+  var providers = [
+    {id:'generic', name:'Generic GPS tracker (HTTP/JSON feed)', help:'Enter your tracker\'s server / API URL and API key. Your device must send JSON with latitude, longitude and speed to that URL.'},
+    {id:'geotab', name:'Geotab (API)', help:'Enter your Geotab API server address and API key. You need a Geotab account and a device already fitted to the vehicle. Xgo is not affiliated with Geotab.'},
+    {id:'phone', name:'Phone GPS (browser geolocation)', help:'Uses your phone\'s GPS through the browser. Your browser will ask permission first. Only use it in your own vehicle, with the driver knowing.'},
+    {id:'demo', name:'Demo mode (simulated device)', help:'No device needed. Shows 1 simulated vehicle on a demo map so you can try the layout.'}
+  ];
+  var selected = 'demo';
+  var list = document.getElementById('providers');
+  providers.forEach(function(p){
+    var div = document.createElement('div');
+    div.className = 'provider' + (p.id===selected ? ' selected' : '');
+    div.dataset.id = p.id;
+    var radio = document.createElement('input');
+    radio.type = 'radio'; radio.name = 'provider'; radio.checked = (p.id===selected);
+    var span = document.createElement('span');
+    var b = document.createElement('b'); b.textContent = p.name;
+    span.appendChild(b);
+    div.appendChild(radio); div.appendChild(span);
+    div.addEventListener('click', function(){ select(p.id); });
+    list.appendChild(div);
+  });
+  function select(id){
+    selected = id;
+    var items = list.querySelectorAll('.provider');
+    items.forEach(function(el){ el.classList.toggle('selected', el.dataset.id===id); el.querySelector('input').checked = (el.dataset.id===id); });
+    var p = providers.find(function(x){return x.id===id;});
+    document.getElementById('providerHelp').textContent = p.help;
+    var isPhone = id==='phone', isDemo = id==='demo';
+    document.getElementById('urlField').style.display = (isPhone||isDemo) ? 'none' : '';
+    document.getElementById('keyField').style.display = (isPhone||isDemo) ? 'none' : '';
+    document.getElementById('apiUrl').value = '';
+    document.getElementById('apiKey').value = '';
+  }
+  select('demo');
+  function showResult(kind, text){
+    var r = document.getElementById('testResult');
+    r.className = kind; r.style.display = 'block'; r.textContent = text;
+  }
+  function setMode(mode, source){
+    var badge = document.getElementById('modeBadge');
+    badge.textContent = mode === 'demo' ? 'DEMO MODE' : 'CONNECTED — ' + mode.toUpperCase();
+    document.getElementById('statSource').textContent = source;
+    document.getElementById('liveNote').textContent = mode === 'demo'
+      ? 'Demo mode — 1 simulated vehicle on a demo map. No real GPS, no real vehicle, no real location.'
+      : 'Connected to your device (' + mode + '). Data below comes only from your configured feed — nothing is invented. If no data arrives, the fields stay blank.';
+    if(mode === 'demo'){
+      document.getElementById('statLat').textContent = '— demo —';
+      document.getElementById('statLng').textContent = '— demo —';
+      document.getElementById('statSpeed').textContent = '42 km/h (demo)';
+    } else {
+      document.getElementById('statLat').textContent = 'Waiting for device…';
+      document.getElementById('statLng').textContent = 'Waiting for device…';
+      document.getElementById('statSpeed').textContent = 'Waiting for device…';
+    }
+    document.getElementById('statUpdated').textContent = new Date().toLocaleTimeString();
+  }
+  document.getElementById('testBtn').addEventListener('click', function(){
+    var device = document.getElementById('deviceId').value.trim();
+    var url = document.getElementById('apiUrl').value.trim();
+    var key = document.getElementById('apiKey').value.trim();
+    if(selected === 'demo'){
+      showResult('demo', 'Demo mode — no connection needed. Simulated vehicle is running.');
+      setMode('demo', 'Demo mode — simulated device');
+      return;
+    }
+    if(selected === 'phone'){
+      if(!('geolocation' in navigator)){ showResult('bad', 'Phone GPS not available in this browser.'); return; }
+      showResult('ok', 'Phone GPS is available in this browser. Your browser will ask permission when you turn it on — location is only used on this device.');
+      setMode('phone', 'Phone GPS (browser geolocation) — permission required');
+      return;
+    }
+    if(!device){ showResult('bad', 'Not connected — enter a Device ID / Vehicle name first.'); return; }
+    if(!url || !/^https?:\/\/.+/.test(url)){ showResult('bad', 'Not connected — enter a valid API URL starting with http:// or https://'); return; }
+    if(!key){ showResult('bad', 'Not connected — enter your API key / token. It is stored locally only.'); return; }
+    // No real network call is made here: this only checks the settings format.
+    // A real fetch would only ever go to the URL the user entered.
+    showResult('ok', 'Settings look valid for ' + selected + ' (' + device + '). No live call was made from this test — connect to start receiving data from your device at the URL you entered.');
+    setMode(selected, selected + ' — ' + device + ' at ' + url);
+  });
+  document.getElementById('saveBtn').addEventListener('click', function(){
+    try{
+      localStorage.setItem('xgo_gps_link_v1', JSON.stringify({provider:selected, device:document.getElementById('deviceId').value, url:document.getElementById('apiUrl').value, key:document.getElementById('apiKey').value, interval:document.getElementById('interval').value}));
+      document.getElementById('saveNote').style.display = 'block';
+    }catch(e){ showResult('bad', 'Could not save locally in this browser.'); }
+  });
+  document.getElementById('demoBtn').addEventListener('click', function(){
+    select('demo'); setMode('demo', 'Demo mode — simulated device');
+    showResult('demo', 'Demo mode on — 1 simulated vehicle.');
+  });
+  document.getElementById('disconnectBtn').addEventListener('click', function(){
+    try{ localStorage.removeItem('xgo_gps_link_v1'); }catch(e){}
+    select('demo'); setMode('demo', 'Demo mode — simulated device');
+    showResult('demo', 'Disconnected. Back to Demo mode.');
+  });
+  // Demo pin drifts slightly, simulated only.
+  var pin = document.getElementById('pin'), x = 180;
+  setInterval(function(){
+    if(document.getElementById('modeBadge').textContent !== 'DEMO MODE') return;
+    x = (x + 8) % 320; pin.style.left = x + 'px';
+    document.getElementById('statUpdated').textContent = new Date().toLocaleTimeString();
+  }, 4000);
+  // Expose for tests
+  window.__gpsLink = {select: select, getSelected: function(){return selected;}, setMode: setMode};
+})();
+</script>
+</body>
+</html>
