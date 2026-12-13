@@ -72,3 +72,10 @@ Only track your own vehicle, with the driver knowing about it. Only connect a GP
 
 - **v1.2 (13 Dec 2026) — Peak Performance upgrade:** faster load & smoother feel (backdrop blur kept on the sticky header only, solid card backgrounds, `content-visibility: auto`), demo pin drifting with `transform` instead of `style.left`, 4-second demo tick doing nothing while the tab is hidden, DOM nodes cached once at load. All features intact: 4 providers, Test connection, Demo mode by default, Save setup (local only), consent note, demo log. Demo only — no real GPS, no real vehicle location, nothing tracked. Suggested US$19 if listed.
 - **v1.1 (13 Dec 2026) — 2027-spec polish:** rounder (18px) glassy cards with soft shadows, tighter header with a neat SVG location-pin icon, tabular numbers on latitude / longitude / speed stats; new on-screen **Demo log · simulated entries only** panel (timestamped local demo entries, capped at 20, with a Clear button; session-only, not saved or sent anywhere); 44px touch targets, visible keyboard focus, responsive phone + desktop layout, no external resources; clearer privacy note in the footer. Honest limits unchanged.
+
+---
+© 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission.
+
+## Contribute
+
+Want to help add to this project? See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are welcome via pull request and are licensed to Joel Garland / Xgo — see CONTRIBUTING.md for details.
