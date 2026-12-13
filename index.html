@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xgo GPS Link v1.0 — Connect any GPS device</title>
+<title>Xgo GPS Link v1.1 — Connect any GPS device</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#e5e7eb}
-header{padding:16px 20px;background:#111827;border-bottom:1px solid #1f2937;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{padding:12px 20px;background:rgba(17,24,39,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #1f2937;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 h1{font-size:20px;margin:0}
 .badge{background:#f59e0b;color:#111827;font-weight:700;font-size:12px;padding:4px 8px;border-radius:999px}
 .badge.demo{background:#38bdf8;color:#082f49}
 main{max-width:960px;margin:0 auto;padding:16px}
-.card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px}
+.card{background:rgba(17,24,39,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #1f2937;border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 10px 28px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3)}
 h2{margin:0 0 8px;font-size:17px}
 p{color:#9ca3af;line-height:1.5}
 label{display:block;font-size:13px;color:#9ca3af;margin:10px 0 4px}
@@ -38,12 +38,25 @@ button.danger{background:#7f1d1d;color:#fee2e2}
 .consent{background:#451a03;border:1px solid #92400e;color:#fed7aa;border-radius:10px;padding:12px}
 .hidden{display:none}
 footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
+
+/* --- Xgo 2027 polish: glassy cards, soft shadows, 44px touch targets, demo log --- */
+button, input, select { min-height: 44px; }
+.provider { border-radius: 14px; }
+button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+.stat b { font-variant-numeric: tabular-nums; }
+.demo-log-list { list-style: none; margin: 10px 0 0; padding: 0; max-height: 180px; overflow: auto; }
+.demo-log-list li { display: flex; gap: 10px; font-size: 13px; padding: 7px 2px; border-top: 1px solid #1f2937; align-items: baseline; color: #e5e7eb; }
+.demo-log-list li:first-child { border-top: 0; }
+.demo-log-time { font-variant-numeric: tabular-nums; color: #9ca3af; white-space: nowrap; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
 </style>
 </head>
 <body>
 <header>
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
   <h1>Xgo GPS Link</h1>
-  <span class="badge">v1.0</span>
+  <span class="badge">v1.1</span>
   <span class="badge demo" id="modeBadge">DEMO MODE</span>
   <span style="margin-left:auto;color:#9ca3af;font-size:13px">Connect any GPS device — no tracker built in</span>
 </header>
@@ -93,13 +106,23 @@ footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
     <button id="disconnectBtn" type="button" class="danger">Disconnect / back to Demo</button>
   </div>
 
+  <div class="card demo-log-card" aria-labelledby="demo-log-heading">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 id="demo-log-heading" style="margin:0">Demo log &middot; simulated entries only</h2>
+      <button type="button" class="secondary" id="demo-log-clear" style="margin-top:0;min-height:40px">Clear</button>
+    </div>
+    <p style="margin:8px 0 0">Local demo activity only &mdash; provider choices and connection tests in this connector. No live location is invented, and nothing is sent anywhere except to the URL you enter. This log is session-only and is not saved.</p>
+    <p id="demo-log-empty" style="margin:8px 0 0">No demo entries yet.</p>
+    <ul class="demo-log-list" id="demo-log-list"></ul>
+  </div>
+
   <div class="card">
     <h2>How it works</h2>
     <p>Xgo GPS Link is a connector, not a tracker. When you set it up, it is designed to read location data from <b>your</b> GPS device or provider, at the URL you enter, using the key you enter. Nothing is tracked until you set it up, and no credentials are stored or sent anywhere except to the URL you entered. In Demo mode, everything you see is simulated so you can try the layout safely.</p>
     <p>Providers: Generic GPS tracker (HTTP/JSON feed), Geotab (API), Phone GPS (browser geolocation — your browser will ask permission), or Demo mode.</p>
   </div>
 </main>
-<footer>Xgo GPS Link v1.0 · Demo mode by default · No real GPS, no real vehicle location · Only track a vehicle you own, with the driver knowing</footer>
+<footer>Xgo GPS Link v1.1 · Demo mode by default · No real GPS, no real vehicle location · Only track a vehicle you own, with the driver knowing · Privacy: setup is stored in this browser only; the demo log is session-only and is not saved or sent anywhere</footer>
 <script>
 (function(){
   var providers = [
@@ -109,6 +132,20 @@ footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
     {id:'demo', name:'Demo mode (simulated device)', help:'No device needed. Shows 1 simulated vehicle on a demo map so you can try the layout.'}
   ];
   var selected = 'demo';
+  var demoLogReady = false;
+  var demoLogList = document.getElementById('demo-log-list');
+  var demoLogEmpty = document.getElementById('demo-log-empty');
+  function logDemo(msg){
+    if(!demoLogReady || !demoLogList) return;
+    var li = document.createElement('li');
+    var t = document.createElement('span'); t.className = 'demo-log-time';
+    t.textContent = new Date().toLocaleTimeString('en-AU', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    var m = document.createElement('span'); m.textContent = msg;
+    li.appendChild(t); li.appendChild(m);
+    demoLogList.insertBefore(li, demoLogList.firstChild);
+    while(demoLogList.children.length > 20) demoLogList.removeChild(demoLogList.lastChild);
+    if(demoLogEmpty) demoLogEmpty.hidden = true;
+  }
   var list = document.getElementById('providers');
   providers.forEach(function(p){
     var div = document.createElement('div');
@@ -134,6 +171,7 @@ footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
     document.getElementById('keyField').style.display = (isPhone||isDemo) ? 'none' : '';
     document.getElementById('apiUrl').value = '';
     document.getElementById('apiKey').value = '';
+    logDemo('Demo: provider selected \u2014 ' + p.name + '.');
   }
   select('demo');
   function showResult(kind, text){
@@ -163,12 +201,14 @@ footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
     var url = document.getElementById('apiUrl').value.trim();
     var key = document.getElementById('apiKey').value.trim();
     if(selected === 'demo'){
+      logDemo('Demo: connection test \u2014 demo mode, no connection needed.');
       showResult('demo', 'Demo mode — no connection needed. Simulated vehicle is running.');
       setMode('demo', 'Demo mode — simulated device');
       return;
     }
     if(selected === 'phone'){
       if(!('geolocation' in navigator)){ showResult('bad', 'Phone GPS not available in this browser.'); return; }
+      logDemo('Demo: connection test \u2014 phone GPS available in this browser (permission required).');
       showResult('ok', 'Phone GPS is available in this browser. Your browser will ask permission when you turn it on — location is only used on this device.');
       setMode('phone', 'Phone GPS (browser geolocation) — permission required');
       return;
@@ -178,6 +218,7 @@ footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
     if(!key){ showResult('bad', 'Not connected — enter your API key / token. It is stored locally only.'); return; }
     // No real network call is made here: this only checks the settings format.
     // A real fetch would only ever go to the URL the user entered.
+    logDemo('Demo: connection test \u2014 settings look valid for ' + selected + ' (' + device + '); no live call made.');
     showResult('ok', 'Settings look valid for ' + selected + ' (' + device + '). No live call was made from this test — connect to start receiving data from your device at the URL you entered.');
     setMode(selected, selected + ' — ' + device + ' at ' + url);
   });
@@ -185,15 +226,18 @@ footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
     try{
       localStorage.setItem('xgo_gps_link_v1', JSON.stringify({provider:selected, device:document.getElementById('deviceId').value, url:document.getElementById('apiUrl').value, key:document.getElementById('apiKey').value, interval:document.getElementById('interval').value}));
       document.getElementById('saveNote').style.display = 'block';
+      logDemo('Demo: setup saved locally in this browser only.');
     }catch(e){ showResult('bad', 'Could not save locally in this browser.'); }
   });
   document.getElementById('demoBtn').addEventListener('click', function(){
     select('demo'); setMode('demo', 'Demo mode — simulated device');
+    logDemo('Demo: demo mode on \u2014 1 simulated vehicle.');
     showResult('demo', 'Demo mode on — 1 simulated vehicle.');
   });
   document.getElementById('disconnectBtn').addEventListener('click', function(){
     try{ localStorage.removeItem('xgo_gps_link_v1'); }catch(e){}
     select('demo'); setMode('demo', 'Demo mode — simulated device');
+    logDemo('Demo: disconnected \u2014 back to demo mode.');
     showResult('demo', 'Disconnected. Back to Demo mode.');
   });
   // Demo pin drifts slightly, simulated only.
@@ -203,8 +247,15 @@ footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
     x = (x + 8) % 320; pin.style.left = x + 'px';
     document.getElementById('statUpdated').textContent = new Date().toLocaleTimeString();
   }, 4000);
+  document.getElementById('demo-log-clear').addEventListener('click', function(){
+    if(demoLogList) demoLogList.innerHTML = '';
+    if(demoLogEmpty) demoLogEmpty.hidden = false;
+  });
+  demoLogReady = true;
+  logDemo('Demo log started \u2014 simulated entries only; nothing is sent anywhere.');
+  logDemo('Demo mode by default \u2014 1 simulated vehicle, no real GPS, no live location invented.');
   // Expose for tests
-  window.__gpsLink = {select: select, getSelected: function(){return selected;}, setMode: setMode};
+  window.__gpsLink = {select: select, getSelected: function(){return selected;}, setMode: setMode, logDemo: logDemo};
 })();
 </script>
 </body>
