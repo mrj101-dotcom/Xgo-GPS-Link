@@ -1,183 +1,397 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xgo GPS Link v1.2 — Connect any GPS device</title>
+<meta name="description" content="Xgo GPS Link v100.0 — a connector that links to any GPS device you set up. Demo mode by default. No real GPS tracking, no live location invented.">
+<title>Xgo GPS Link v100.0 — Connect any GPS device</title>
 <style>
+/* --- v100.0 theme system: CSS variables, dark default, light via toggle --- */
+:root{
+  --bg:#0b1220; --surface:#111827; --surface-2:#0b1220; --border:#1f2937; --border-strong:#374151;
+  --text:#e5e7eb; --muted:#9ca3af; --accent:#38bdf8; --accent-text:#082f49;
+  --ok-bg:#14532d; --ok-text:#bbf7d0; --bad-bg:#7f1d1d; --bad-text:#fecaca;
+  --warn-bg:#451a03; --warn-border:#92400e; --warn-text:#fed7aa;
+  --demo-bg:#0c4a6e; --demo-text:#bae6fd; --pin:#22c55e; --map-bg:#0f2a1e; --road:#334155;
+  --shadow:0 10px 28px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3);
+}
+html[data-theme="light"]{
+  --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --muted:#475569; --accent:#0284c7; --accent-text:#ffffff;
+  --ok-bg:#dcfce7; --ok-text:#14532d; --bad-bg:#fee2e2; --bad-text:#7f1d1d;
+  --warn-bg:#ffedd5; --warn-border:#fdba74; --warn-text:#7c2d12;
+  --demo-bg:#e0f2fe; --demo-text:#0c4a6e; --pin:#16a34a; --map-bg:#dcfce7; --road:#94a3b8;
+  --shadow:0 8px 22px rgba(15,23,42,.12), 0 1px 3px rgba(15,23,42,.08);
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#e5e7eb}
-header{padding:12px 20px;background:rgba(17,24,39,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #1f2937;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+html,body{overflow-x:hidden}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-text);padding:10px 14px;font-weight:700;border-radius:0 0 8px 0;z-index:10}
+.skip-link:focus{left:0}
+header{padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
 h1{font-size:20px;margin:0}
-.badge{background:#f59e0b;color:#111827;font-weight:700;font-size:12px;padding:4px 8px;border-radius:999px}
-.badge.demo{background:#38bdf8;color:#082f49}
-main{max-width:960px;margin:0 auto;padding:16px}
-.card{background:#111827;border:1px solid #1f2937;border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 10px 28px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3);content-visibility:auto;contain-intrinsic-size:220px}
+.badge{background:#f59e0b;color:#111827;font-weight:700;font-size:12px;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.badge.demo{background:var(--accent);color:var(--accent-text)}
+.header-tag{margin-left:auto;color:var(--muted);font-size:13px}
+main{max-width:960px;margin:0 auto;padding:16px;width:100%}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow);content-visibility:auto;contain-intrinsic-size:220px}
 h2{margin:0 0 8px;font-size:17px}
-p{color:#9ca3af;line-height:1.5}
-label{display:block;font-size:13px;color:#9ca3af;margin:10px 0 4px}
-input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:#0b1220;color:#e5e7eb;font-size:15px}
-button{padding:10px 16px;border-radius:8px;border:0;background:#38bdf8;color:#082f49;font-weight:700;cursor:pointer;margin-top:12px}
-button.secondary{background:#1f2937;color:#e5e7eb}
+p{color:var(--muted);line-height:1.5}
+p strong, li strong{color:var(--text)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);font-size:15px}
+input[aria-invalid="true"]{border-color:#ef4444}
+button{padding:10px 16px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-text);font-weight:700;cursor:pointer;margin-top:12px}
+button.secondary{background:var(--border);color:var(--text)}
 button.danger{background:#7f1d1d;color:#fee2e2}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,.provider:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button,input,select{min-height:44px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:640px){.grid{grid-template-columns:1fr}}
-.provider{display:flex;gap:10px;align-items:flex-start;border:1px solid #374151;border-radius:10px;padding:12px;margin:8px 0;cursor:pointer}
-.provider.selected{border-color:#38bdf8;background:#0c1a2e}
-.provider input{width:auto;margin-top:3px}
-.map{height:220px;background:#0f2a1e;border-radius:10px;position:relative;overflow:hidden;contain:layout style}
-.map .pin{position:absolute;width:22px;height:22px;border-radius:50%;background:#22c55e;border:3px solid #fff;font-size:11px;display:flex;align-items:center;justify-content:center;color:#052e16;font-weight:800;will-change:transform}
-.map .road{position:absolute;background:#334155}
-.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1f2937}
+.provider{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border-strong);border-radius:14px;padding:12px;margin:8px 0;cursor:pointer;min-height:44px}
+.provider.selected{border-color:var(--accent);background:var(--surface-2)}
+.provider input{width:auto;margin-top:3px;min-height:0}
+.provider .prov-note{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.map{height:220px;background:var(--map-bg);border-radius:10px;position:relative;overflow:hidden;contain:layout style}
+.map svg.route{position:absolute;inset:0;width:100%;height:100%}
+.map .pin{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--pin);border:3px solid #fff;font-size:11px;display:flex;align-items:center;justify-content:center;color:#052e16;font-weight:800;will-change:transform}
+.map .road{position:absolute;background:var(--road)}
+.stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
 .stat:last-child{border-bottom:0}
-.stat b{color:#fff}
-#testResult{margin-top:12px;padding:10px;border-radius:8px;display:none}
-#testResult.ok{background:#14532d;color:#bbf7d0}
-#testResult.bad{background:#7f1d1d;color:#fecaca}
-#testResult.demo{background:#0c4a6e;color:#bae6fd}
-.consent{background:#451a03;border:1px solid #92400e;color:#fed7aa;border-radius:10px;padding:12px}
+.stat b{color:var(--text);font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+#testResult{margin-top:12px;padding:10px;border-radius:8px;display:none;overflow-wrap:anywhere}
+#testResult.ok{background:var(--ok-bg);color:var(--ok-text)}
+#testResult.bad{background:var(--bad-bg);color:var(--bad-text)}
+#testResult.demo{background:var(--demo-bg);color:var(--demo-text)}
+#testResult.warn{background:var(--warn-bg);color:var(--warn-text)}
+.consent{background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-text);border-radius:10px;padding:12px}
+.consent p{color:var(--warn-text)}
 .hidden{display:none}
-footer{color:#6b7280;font-size:12px;text-align:center;padding:16px}
-
-/* --- Xgo 2027 polish: glassy cards, soft shadows, 44px touch targets, demo log --- */
-button, input, select { min-height: 44px; }
-.provider { border-radius: 14px; }
-button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
-.stat b { font-variant-numeric: tabular-nums; }
-.demo-log-list { list-style: none; margin: 10px 0 0; padding: 0; max-height: 180px; overflow: auto; }
-.demo-log-list li { display: flex; gap: 10px; font-size: 13px; padding: 7px 2px; border-top: 1px solid #1f2937; align-items: baseline; color: #e5e7eb; }
-.demo-log-list li:first-child { border-top: 0; }
-.demo-log-time { font-variant-numeric: tabular-nums; color: #9ca3af; white-space: nowrap; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-
+/* --- v100.0: validation checklist, test history, profiles, demo controls --- */
+.check-list{list-style:none;margin:10px 0 0;padding:0}
+.check-list li{display:flex;gap:8px;align-items:baseline;font-size:13px;padding:6px 2px;border-top:1px solid var(--border);color:var(--text)}
+.check-list li:first-child{border-top:0}
+.check-list .mark{font-weight:800;flex:none;width:18px;text-align:center}
+.check-list li.pass .mark{color:#22c55e}
+.check-list li.fail .mark{color:#ef4444}
+.check-list li.warn .mark{color:#f59e0b}
+.check-list li.na .mark{color:var(--muted)}
+.check-list .hint{display:block;color:var(--muted);font-size:12px}
+.profile-list{list-style:none;margin:10px 0 0;padding:0}
+.profile-list li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;padding:8px 2px;border-top:1px solid var(--border)}
+.profile-list li:first-child{border-top:0}
+.profile-list button{margin-top:0;min-height:40px;padding:6px 12px}
+.profile-list .pname{font-weight:700}
+.profile-list .pmeta{color:var(--muted)}
+.history-list{list-style:none;margin:10px 0 0;padding:0;max-height:180px;overflow:auto}
+.history-list li{display:flex;gap:10px;font-size:13px;padding:7px 2px;border-top:1px solid var(--border);align-items:baseline}
+.history-list li:first-child{border-top:0}
+.history-list time{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;font-weight:700}
+.demo-log-list{list-style:none;margin:10px 0 0;padding:0;max-height:180px;overflow:auto}
+.demo-log-list li{display:flex;gap:10px;font-size:13px;padding:7px 2px;border-top:1px solid var(--border);align-items:baseline;color:var(--text)}
+.demo-log-list li:first-child{border-top:0}
+.demo-log-time{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;font-weight:700}
+.demo-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.demo-controls button{margin-top:0}
+.demo-controls label{margin:0}
+.demo-controls input[type="range"]{width:140px;min-height:0;padding:0}
+.progress{height:10px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:8px}
+.progress > div{height:100%;background:var(--accent);width:0%}
+pre.json-example{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px;overflow:auto;font-size:13px;line-height:1.5;color:var(--text);white-space:pre}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-row button{margin-top:12px}
+.key-row{display:flex;gap:8px;align-items:flex-end}
+.key-row > div{flex:1;min-width:0}
+.key-row button{flex:none;margin-top:0;white-space:nowrap}
+.field-note{font-size:12px;color:var(--muted);margin:4px 0 0}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:16px;overflow-wrap:anywhere}
+@media(max-width:640px){
+  header{padding:10px 12px;gap:8px}
+  h1{font-size:18px}
+  .header-tag{margin-left:0;width:100%}
+  main{padding:12px}
+  .card{padding:14px;border-radius:14px}
+  .grid{grid-template-columns:1fr}
+  .map{height:200px}
+  .btn-row button{flex:1 1 100%}
+  .demo-controls input[type="range"]{width:100%}
+  .key-row{flex-wrap:wrap}
+  .key-row button{flex:1 1 100%}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important;animation:none !important} }
+@media print{
+  header .theme-btn,.btn-row,.demo-controls,#demo-log-clear{display:none !important}
+  body{background:#fff;color:#000}
+  .card{box-shadow:none;break-inside:avoid}
+}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <header>
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
   <h1>Xgo GPS Link</h1>
-  <span class="badge">v1.2</span>
+  <span class="badge">v100.0</span>
   <span class="badge demo" id="modeBadge">DEMO MODE</span>
-  <span style="margin-left:auto;color:#9ca3af;font-size:13px">Connect any GPS device — no tracker built in</span>
+  <button type="button" class="secondary theme-btn" id="themeBtn" style="margin-top:0;margin-left:auto;min-height:40px" aria-label="Switch between dark and light theme">Light theme</button>
+  <span class="header-tag">Connect any GPS device — no tracker built in</span>
 </header>
-<main>
+<main id="main">
   <div class="card consent">
     <strong>Consent — read first</strong>
-    <p style="color:#fed7aa;margin:6px 0 0">Only track your own vehicle, with the driver knowing about it. Only connect a GPS device you own or have permission to track. Xgo GPS Link does not track anyone by itself — it only shows data from a device you set up yourself.</p>
+    <p style="margin:6px 0 0">Only track your own vehicle, with the driver knowing about it. Only connect a GPS device you own or have permission to track. Xgo GPS Link does not track anyone by itself — it only shows data from a device you set up yourself.</p>
   </div>
 
-  <div class="card" id="setupCard">
-    <h2>1. Choose your GPS device / provider</h2>
-    <div id="providers"></div>
+  <section class="card" id="setupCard" aria-labelledby="setup-heading">
+    <h2 id="setup-heading">1. Choose your GPS device / provider</h2>
+    <fieldset style="border:0;padding:0;margin:0;min-width:0">
+      <legend class="hidden">GPS provider</legend>
+      <div id="providers" role="radiogroup" aria-label="GPS provider"></div>
+    </fieldset>
 
     <div id="fields">
       <div class="grid">
-        <div><label for="deviceId">Device ID / Vehicle name</label><input id="deviceId" placeholder="e.g. XGO-VAN-1"></div>
-        <div><label for="interval">Update interval (seconds)</label><input id="interval" type="number" min="5" max="3600" value="30"></div>
+        <div><label for="deviceId">Device ID / Vehicle name</label><input id="deviceId" placeholder="e.g. XGO-VAN-1" maxlength="64" autocomplete="off"><p class="field-note" id="deviceNote">Letters, numbers, spaces, hyphens and underscores, up to 64 characters.</p></div>
+        <div><label for="profileName">Profile name (for saving)</label><input id="profileName" placeholder="e.g. Work van" maxlength="64" autocomplete="off"><p class="field-note">Saved profiles are stored in this browser only, up to 5.</p></div>
       </div>
-      <div id="urlField"><label for="apiUrl">API URL / Server address</label><input id="apiUrl" placeholder="https://your-gps-provider.example/api/location"></div>
-      <div id="keyField"><label for="apiKey">API key / Token (stored locally only)</label><input id="apiKey" type="password" placeholder="Paste your key — never sent anywhere except to the URL you entered" autocomplete="off"></div>
+      <div class="grid">
+        <div><label for="interval">Update interval (seconds)</label><input id="interval" type="number" min="5" max="3600" step="1" value="30" inputmode="numeric"><p class="field-note" id="intervalNote">Whole seconds, 5 to 3600. Out-of-range values are flagged by the check below, not silently changed.</p></div>
+        <div><label for="apiUrl">API URL / Server address</label><input id="apiUrl" placeholder="https://your-gps-provider.example/api/location" inputmode="url" autocomplete="off"></div>
+      </div>
+      <div id="urlField"><p class="field-note">Use https:// when your provider supports it. An http:// address works but is flagged as unencrypted.</p></div>
+      <div id="keyField">
+        <label for="apiKey">API key / Token (stored locally only)</label>
+        <div class="key-row">
+          <div><input id="apiKey" type="password" placeholder="Paste your key — never sent anywhere except to the URL you entered" autocomplete="off"></div>
+          <button type="button" class="secondary" id="showKeyBtn" aria-pressed="false">Show key</button>
+        </div>
+        <p class="field-note">Your key is never shown in the demo log, test history or any export. Exports leave the key out entirely.</p>
+      </div>
       <p id="providerHelp"></p>
     </div>
 
-    <button id="testBtn" type="button">Test connection</button>
-    <button id="saveBtn" type="button" class="secondary">Save setup (local only)</button>
-    <button id="demoBtn" type="button" class="secondary">Use Demo mode</button>
-    <div id="testResult" role="status"></div>
-    <p id="saveNote" style="display:none">Saved locally in this browser only. Nothing was sent to any server.</p>
-  </div>
+    <h3 style="font-size:14px;margin:14px 0 4px">Setup check — format only, no live call</h3>
+    <ul class="check-list" id="validationList" aria-live="polite"></ul>
 
-  <div class="card">
-    <h2>2. Live panel</h2>
+    <div class="btn-row">
+      <button id="testBtn" type="button">Test connection</button>
+      <button id="saveBtn" type="button" class="secondary">Save setup (local only)</button>
+      <button id="demoBtn" type="button" class="secondary">Use Demo mode</button>
+    </div>
+    <div class="btn-row">
+      <button id="exportBtn" type="button" class="secondary">Export setup (no key)</button>
+      <button id="importBtn" type="button" class="secondary">Import setup file</button>
+      <button id="clearBtn" type="button" class="danger">Clear all local data</button>
+      <input type="file" id="importFile" accept=".json,application/json" class="hidden" aria-label="Import setup file">
+    </div>
+    <div id="testResult" role="status" aria-live="polite"></div>
+    <p id="saveNote" style="display:none">Saved locally in this browser only. Nothing was sent to any server.</p>
+
+    <h3 style="font-size:14px;margin:16px 0 4px">Saved profiles — local only (up to 5)</h3>
+    <p id="profilesEmpty" style="margin:4px 0 0">No saved profiles yet. Fill in the setup above and tap “Save setup”.</p>
+    <ul class="profile-list" id="profileList"></ul>
+
+    <h3 style="font-size:14px;margin:16px 0 4px">Test history — this session only</h3>
+    <p id="historyEmpty" style="margin:4px 0 0">No connection tests yet this session.</p>
+    <ul class="history-list" id="historyList"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="live-heading">
+    <h2 id="live-heading">2. Live panel</h2>
     <p id="liveNote">Demo mode — 1 simulated vehicle on a demo map. No real GPS, no real vehicle, no real location.</p>
     <div class="map" id="map" aria-label="Demo map">
+      <svg class="route" viewBox="0 0 320 220" preserveAspectRatio="none" aria-hidden="true"><polyline points="20,190 70,150 120,160 170,110 220,120 270,70 300,60" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="7 6" opacity="0.7"/></svg>
       <div class="road" style="left:0;top:110px;width:100%;height:10px"></div>
       <div class="road" style="left:200px;top:0;width:10px;height:100%"></div>
-      <div class="pin" id="pin" style="left:180px;top:100px" title="Demo Van 1">1</div>
+      <div class="pin" id="pin" style="transform:translate(20px,190px)" title="Demo Van 1">1</div>
     </div>
+    <div class="demo-controls" aria-label="Demo simulator controls">
+      <button type="button" class="secondary" id="demoPlayBtn" aria-pressed="true">Pause demo</button>
+      <label for="demoSpeed">Demo speed</label>
+      <input type="range" id="demoSpeed" min="10" max="90" step="5" value="42" aria-describedby="demoSpeedValue">
+      <span id="demoSpeedValue" style="font-variant-numeric:tabular-nums">42 km/h (demo)</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Demo route progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="demoProgressBar"><div id="demoProgressFill"></div></div>
+    <p class="field-note" id="demoProgressText">Demo route: 0% — simulated only, not a real journey.</p>
     <div style="margin-top:12px">
       <div class="stat"><span>Vehicle</span><b id="statVehicle">Demo Van 1</b></div>
       <div class="stat"><span>Latitude</span><b id="statLat">— demo —</b></div>
       <div class="stat"><span>Longitude</span><b id="statLng">— demo —</b></div>
       <div class="stat"><span>Speed</span><b id="statSpeed">42 km/h (demo)</b></div>
+      <div class="stat"><span>Heading (demo)</span><b id="statHeading">North-east (demo)</b></div>
+      <div class="stat"><span>Demo distance</span><b id="statDistance">0.00 km (demo)</b></div>
       <div class="stat"><span>Last update</span><b id="statUpdated">—</b></div>
       <div class="stat"><span>Source</span><b id="statSource">Demo mode — simulated device</b></div>
     </div>
     <button id="disconnectBtn" type="button" class="danger">Disconnect / back to Demo</button>
-  </div>
+  </section>
 
-  <div class="card demo-log-card" aria-labelledby="demo-log-heading">
+  <section class="card demo-log-card" aria-labelledby="demo-log-heading">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <h2 id="demo-log-heading" style="margin:0">Demo log &middot; simulated entries only</h2>
-      <button type="button" class="secondary" id="demo-log-clear" style="margin-top:0;min-height:40px">Clear</button>
+      <div class="btn-row" style="gap:8px">
+        <button type="button" class="secondary" id="demo-log-export" style="margin-top:0;min-height:40px">Export log</button>
+        <button type="button" class="secondary" id="demo-log-clear" style="margin-top:0;min-height:40px">Clear</button>
+      </div>
     </div>
     <p style="margin:8px 0 0">Local demo activity only &mdash; provider choices and connection tests in this connector. No live location is invented, and nothing is sent anywhere except to the URL you enter. This log is session-only and is not saved.</p>
     <p id="demo-log-empty" style="margin:8px 0 0">No demo entries yet.</p>
     <ul class="demo-log-list" id="demo-log-list"></ul>
-  </div>
+  </section>
 
-  <div class="card">
-    <h2>How it works</h2>
+  <section class="card" aria-labelledby="format-heading">
+    <h2 id="format-heading">What your device feed should return</h2>
+    <p>When you connect a real provider, its feed is expected to return JSON like this. Xgo GPS Link reads latitude, longitude and speed from the feed you point it at — it never invents values, and if no data arrives the live panel stays on “Waiting for device…”.</p>
+    <pre class="json-example" id="jsonExample">{
+  "device": "XGO-VAN-1",
+  "latitude": -27.4698,
+  "longitude": 153.0251,
+  "speed_kmh": 42,
+  "timestamp": "2026-12-13T10:00:00+10:00"
+}</pre>
+    <div class="btn-row"><button type="button" class="secondary" id="copyJsonBtn">Copy example JSON</button></div>
+    <p id="copyNote" role="status" style="display:none;margin-top:8px">Example copied. Paste it into your own notes — it contains no real location.</p>
+  </section>
+
+  <section class="card" aria-labelledby="how-heading">
+    <h2 id="how-heading">How it works &amp; honest limits</h2>
     <p>Xgo GPS Link is a connector, not a tracker. When you set it up, it is designed to read location data from <b>your</b> GPS device or provider, at the URL you enter, using the key you enter. Nothing is tracked until you set it up, and no credentials are stored or sent anywhere except to the URL you entered. In Demo mode, everything you see is simulated so you can try the layout safely.</p>
-    <p>Providers: Generic GPS tracker (HTTP/JSON feed), Geotab (API), Phone GPS (browser geolocation — your browser will ask permission), or Demo mode.</p>
-  </div>
+    <p>Providers: Generic GPS tracker (HTTP/JSON feed), Geotab (API), Traccar (self-hosted), Samsara (API), Verizon Connect (API), Phone GPS (browser geolocation — support check only, your location is never requested by this connector), or Demo mode. Xgo is not affiliated with Geotab, Traccar, Samsara or Verizon Connect.</p>
+    <ul style="color:var(--muted);line-height:1.6">
+      <li><strong>Test connection checks the settings format only.</strong> It does not call any real GPS service and does not invent a live location.</li>
+      <li><strong>Demo mode is the default.</strong> The demo vehicle, route, speed, heading and distance are all simulated and labelled demo.</li>
+      <li><strong>No real GPS tracking.</strong> This app does not track real vehicles or people, and it never requests your phone location.</li>
+      <li><strong>Your setup stays local.</strong> Profiles and keys are stored in this browser only. Exports leave the key out. The demo log and test history are session-only and are not saved or sent anywhere.</li>
+      <li><strong>No crypto, no shopping.</strong> This is a GPS connector only.</li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="status-heading">
+    <h2 id="status-heading">Status &amp; diagnostics</h2>
+    <div class="stat"><span>Mode</span><b id="diagMode">Demo mode</b></div>
+    <div class="stat"><span>Saved profiles</span><b id="diagProfiles">0 of 5</b></div>
+    <div class="stat"><span>Last saved</span><b id="diagSaved">Never this session</b></div>
+    <div class="stat"><span>Last test</span><b id="diagTest">Not tested yet</b></div>
+    <div class="stat"><span>Session started</span><b id="diagSession">—</b></div>
+    <div class="stat"><span>Storage</span><b id="diagStorage">Local only — this browser</b></div>
+  </section>
 </main>
-<footer>Xgo GPS Link v1.2 · Demo mode by default · No real GPS, no real vehicle location · Only track a vehicle you own, with the driver knowing · Privacy: setup is stored in this browser only; the demo log is session-only and is not saved or sent anywhere</footer>
+<footer>Xgo GPS Link v100.0 · Demo mode by default · No real GPS, no real vehicle location · Only track a vehicle you own, with the driver knowing · Privacy: setup is stored in this browser only; the demo log and test history are session-only and are not saved or sent anywhere · No crypto, no shopping</footer>
 <script>
 (function(){
+  var VERSION = '100.0';
+  var STORAGE_PROFILES = 'xgo_gps_link_v100_profiles';
+  var STORAGE_LEGACY = 'xgo_gps_link_v1';
+  var STORAGE_THEME = 'xgo_gps_link_v100_theme';
+  var MAX_PROFILES = 5;
   var providers = [
-    {id:'generic', name:'Generic GPS tracker (HTTP/JSON feed)', help:'Enter your tracker\'s server / API URL and API key. Your device must send JSON with latitude, longitude and speed to that URL.'},
+    {id:'generic', name:'Generic GPS tracker (HTTP/JSON feed)', help:'Enter your tracker\u2019s server / API URL and API key. Your device must send JSON with latitude, longitude and speed to that URL.'},
     {id:'geotab', name:'Geotab (API)', help:'Enter your Geotab API server address and API key. You need a Geotab account and a device already fitted to the vehicle. Xgo is not affiliated with Geotab.'},
-    {id:'phone', name:'Phone GPS (browser geolocation)', help:'Uses your phone\'s GPS through the browser. Your browser will ask permission first. Only use it in your own vehicle, with the driver knowing.'},
+    {id:'traccar', name:'Traccar (self-hosted)', help:'Enter your own Traccar server address and API key. You need a Traccar server you run or have access to, and a device already reporting to it. Xgo is not affiliated with Traccar.'},
+    {id:'samsara', name:'Samsara (API)', help:'Enter your Samsara API server address and API key. You need a Samsara account and a device already fitted to the vehicle. Xgo is not affiliated with Samsara.'},
+    {id:'verizon', name:'Verizon Connect (API)', help:'Enter your Verizon Connect API server address and API key. You need a Verizon Connect account and a device already fitted to the vehicle. Xgo is not affiliated with Verizon Connect.'},
+    {id:'phone', name:'Phone GPS (browser geolocation)', help:'Support check only. This connector never requests your phone location. To use a phone as a GPS source, use its GPS-sharing app\u2019s HTTP feed via the Generic provider instead.'},
     {id:'demo', name:'Demo mode (simulated device)', help:'No device needed. Shows 1 simulated vehicle on a demo map so you can try the layout.'}
   ];
   var selected = 'demo';
-  // v1.2 perf: cache DOM nodes once instead of getElementById on every
-  // setMode / interval tick.
-  var elModeBadge = document.getElementById('modeBadge');
-  var elStatLat = document.getElementById('statLat');
-  var elStatLng = document.getElementById('statLng');
-  var elStatSpeed = document.getElementById('statSpeed');
-  var elStatUpdated = document.getElementById('statUpdated');
-  var elStatSource = document.getElementById('statSource');
-  var elLiveNote = document.getElementById('liveNote');
-  var elProviderHelp = document.getElementById('providerHelp');
-  var elUrlField = document.getElementById('urlField');
-  var elKeyField = document.getElementById('keyField');
-  var elApiUrl = document.getElementById('apiUrl');
-  var elApiKey = document.getElementById('apiKey');
+  var sessionStart = new Date();
+  function $(id){ return document.getElementById(id); }
+  function timeNow(){ return new Date().toLocaleTimeString('en-AU', { hour:'2-digit', minute:'2-digit', second:'2-digit' }); }
+  // Cached DOM nodes once at load (kept from earlier versions).
+  var elModeBadge = $('modeBadge'), elStatLat = $('statLat'), elStatLng = $('statLng'),
+      elStatSpeed = $('statSpeed'), elStatUpdated = $('statUpdated'), elStatSource = $('statSource'),
+      elLiveNote = $('liveNote'), elProviderHelp = $('providerHelp'),
+      elUrlField = $('urlField'), elKeyField = $('keyField'),
+      elApiUrl = $('apiUrl'), elApiKey = $('apiKey'), elDeviceId = $('deviceId'),
+      elProfileName = $('profileName'), elInterval = $('interval'),
+      elValidationList = $('validationList'), elProfileList = $('profileList'),
+      elProfilesEmpty = $('profilesEmpty'), elHistoryList = $('historyList'),
+      elHistoryEmpty = $('historyEmpty'), demoLogList = $('demo-log-list'),
+      demoLogEmpty = $('demo-log-empty');
   var demoLogReady = false;
-  var demoLogList = document.getElementById('demo-log-list');
-  var demoLogEmpty = document.getElementById('demo-log-empty');
+  var testHistory = [];
+  var demoState = { playing:true, speed:42, waypoint:0, distanceKm:0, heading:'North-east' };
+  // Demo route waypoints: x/y on the 320x220 demo map, with a demo heading each.
+  var route = [
+    {x:20, y:190, heading:'North-east'}, {x:70, y:150, heading:'North-east'},
+    {x:120, y:160, heading:'East'}, {x:170, y:110, heading:'North-east'},
+    {x:220, y:120, heading:'East'}, {x:270, y:70, heading:'North'},
+    {x:300, y:60, heading:'North'}
+  ];
   function logDemo(msg){
     if(!demoLogReady || !demoLogList) return;
     var li = document.createElement('li');
-    var t = document.createElement('span'); t.className = 'demo-log-time';
-    t.textContent = new Date().toLocaleTimeString('en-AU', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    var t = document.createElement('span'); t.className = 'demo-log-time'; t.textContent = timeNow();
     var m = document.createElement('span'); m.textContent = msg;
     li.appendChild(t); li.appendChild(m);
     demoLogList.insertBefore(li, demoLogList.firstChild);
     while(demoLogList.children.length > 20) demoLogList.removeChild(demoLogList.lastChild);
     if(demoLogEmpty) demoLogEmpty.hidden = true;
   }
-  var list = document.getElementById('providers');
+  function addHistory(providerId, result){
+    testHistory.unshift({ time: timeNow(), provider: providerId, result: result });
+    while(testHistory.length > 10) testHistory.pop();
+    renderHistory();
+    $('diagTest').textContent = timeNow() + ' — ' + providerId + ': ' + result;
+  }
+  function renderHistory(){
+    elHistoryList.innerHTML = '';
+    testHistory.forEach(function(h){
+      var li = document.createElement('li');
+      var t = document.createElement('time'); t.textContent = h.time;
+      var s = document.createElement('span'); s.textContent = h.provider + ' — ' + h.result;
+      li.appendChild(t); li.appendChild(s); elHistoryList.appendChild(li);
+    });
+    if(elHistoryEmpty) elHistoryEmpty.hidden = testHistory.length > 0;
+  }
+  /* ---------- Providers ---------- */
+  var list = $('providers');
   providers.forEach(function(p){
     var div = document.createElement('div');
     div.className = 'provider' + (p.id===selected ? ' selected' : '');
     div.dataset.id = p.id;
+    div.setAttribute('role', 'radio');
+    div.setAttribute('aria-checked', String(p.id===selected));
+    div.tabIndex = 0;
     var radio = document.createElement('input');
     radio.type = 'radio'; radio.name = 'provider'; radio.checked = (p.id===selected);
+    radio.setAttribute('aria-label', p.name); radio.tabIndex = -1;
     var span = document.createElement('span');
     var b = document.createElement('b'); b.textContent = p.name;
-    span.appendChild(b);
+    var note = document.createElement('span'); note.className = 'prov-note';
+    note.textContent = p.id==='demo' ? 'Simulated — no device needed.' : (p.id==='phone' ? 'Support check only — location never requested.' : 'Needs your own account and device.');
+    span.appendChild(b); span.appendChild(note);
     div.appendChild(radio); div.appendChild(span);
     div.addEventListener('click', function(){ select(p.id); });
+    div.addEventListener('keydown', function(e){
+      if(e.key===' ' || e.key==='Enter'){ e.preventDefault(); select(p.id); }
+      if(e.key==='ArrowDown' || e.key==='ArrowRight'){
+        e.preventDefault();
+        var next = providers[(providers.findIndex(function(x){return x.id===p.id;})+1) % providers.length];
+        select(next.id); focusProvider(next.id);
+      }
+      if(e.key==='ArrowUp' || e.key==='ArrowLeft'){
+        e.preventDefault();
+        var idx = providers.findIndex(function(x){return x.id===p.id;});
+        var prev = providers[(idx-1+providers.length) % providers.length];
+        select(prev.id); focusProvider(prev.id);
+      }
+    });
     list.appendChild(div);
   });
+  function focusProvider(id){
+    var el = list.querySelector('[data-id="' + id + '"]');
+    if(el) el.focus();
+  }
   function select(id){
     selected = id;
     var items = list.querySelectorAll('.provider');
-    items.forEach(function(el){ el.classList.toggle('selected', el.dataset.id===id); el.querySelector('input').checked = (el.dataset.id===id); });
+    items.forEach(function(el){
+      var on = el.dataset.id===id;
+      el.classList.toggle('selected', on);
+      el.querySelector('input').checked = on;
+      el.setAttribute('aria-checked', String(on));
+    });
     var p = providers.find(function(x){return x.id===id;});
     elProviderHelp.textContent = p.help;
     var isPhone = id==='phone', isDemo = id==='demo';
@@ -185,15 +399,131 @@ button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus
     elKeyField.style.display = (isPhone||isDemo) ? 'none' : '';
     elApiUrl.value = '';
     elApiKey.value = '';
+    renderValidation();
     logDemo('Demo: provider selected \u2014 ' + p.name + '.');
   }
-  select('demo');
+  /* ---------- Format-only validation (no live call) ---------- */
+  function validateSetup(){
+    var device = elDeviceId.value.trim();
+    var url = elApiUrl.value.trim();
+    var key = elApiKey.value;
+    var rawInterval = elInterval.value.trim();
+    var interval = Number(rawInterval);
+    var checks = [];
+    if(selected==='demo' || selected==='phone'){
+      checks.push({label:'Device ID', status:'na', hint:'Not needed for ' + (selected==='demo' ? 'Demo mode' : 'the Phone GPS support check') + '.'});
+      checks.push({label:'API URL', status:'na', hint:'Not needed for ' + (selected==='demo' ? 'Demo mode' : 'the Phone GPS support check') + '.'});
+      checks.push({label:'API key', status:'na', hint:'Not needed for ' + (selected==='demo' ? 'Demo mode' : 'the Phone GPS support check') + '.'});
+    } else {
+      if(!device) checks.push({label:'Device ID', status:'fail', hint:'Enter a Device ID / Vehicle name first.'});
+      else if(device.length > 64) checks.push({label:'Device ID', status:'fail', hint:'Keep it to 64 characters or fewer.'});
+      else if(!/^[A-Za-z0-9 _-]+$/.test(device)) checks.push({label:'Device ID', status:'fail', hint:'Use letters, numbers, spaces, hyphens and underscores only.'});
+      else checks.push({label:'Device ID', status:'pass', hint:'“' + device + '” looks fine.'});
+      if(!url) checks.push({label:'API URL', status:'fail', hint:'Enter a valid API URL starting with http:// or https://'});
+      else if(!/^https?:\/\/[^\/\s]+/.test(url)) checks.push({label:'API URL', status:'fail', hint:'Must start with http:// or https:// and include a host name.'});
+      else if(url.indexOf('https://')===0) checks.push({label:'API URL', status:'pass', hint:'Secure https:// address.'});
+      else checks.push({label:'API URL', status:'warn', hint:'http:// is not encrypted — use https:// if your provider supports it.'});
+      if(!key) checks.push({label:'API key', status:'fail', hint:'Enter your API key / token. It is stored locally only.'});
+      else if(key.length < 8) checks.push({label:'API key', status:'warn', hint:'Key looks unusually short — check you pasted the whole key.'});
+      else checks.push({label:'API key', status:'pass', hint:'Key present (' + key.length + ' characters). The key itself is never shown here.'});
+    }
+    if(rawInterval==='' || !/^\d+$/.test(rawInterval)) checks.push({label:'Update interval', status:'fail', hint:'Enter whole seconds, 5 to 3600.'});
+    else if(interval < 5 || interval > 3600) checks.push({label:'Update interval', status:'fail', hint: interval + 's is outside 5–3600 seconds.'});
+    else checks.push({label:'Update interval', status:'pass', hint: interval + ' seconds.'});
+    var ok = checks.every(function(c){ return c.status!=='fail'; });
+    var warnings = checks.filter(function(c){ return c.status==='warn'; }).length;
+    return { checks: checks, ok: ok, warnings: warnings };
+  }
+  function renderValidation(){
+    var result = validateSetup();
+    elValidationList.innerHTML = '';
+    result.checks.forEach(function(c){
+      var li = document.createElement('li');
+      li.className = c.status;
+      var mark = document.createElement('span'); mark.className = 'mark';
+      mark.textContent = c.status==='pass' ? '\u2713' : (c.status==='fail' ? '\u2717' : (c.status==='warn' ? '!' : '\u2014'));
+      var wrap = document.createElement('span');
+      var b = document.createElement('b'); b.textContent = c.label + ': ';
+      var hint = document.createElement('span'); hint.className = 'hint'; hint.textContent = c.hint;
+      wrap.appendChild(b); wrap.appendChild(document.createTextNode(c.status==='pass' ? 'OK' : (c.status==='fail' ? 'Needs fixing' : (c.status==='warn' ? 'Check this' : 'Not needed'))));
+      wrap.appendChild(hint);
+      li.appendChild(mark); li.appendChild(wrap); elValidationList.appendChild(li);
+    });
+    elInterval.setAttribute('aria-invalid', String(result.checks.some(function(c){ return c.label==='Update interval' && c.status==='fail'; })));
+    return result;
+  }
+  /* ---------- Profiles (local only, v100 storage, v1 migration) ---------- */
+  function readProfiles(){
+    try{ var raw = localStorage.getItem(STORAGE_PROFILES); return raw ? JSON.parse(raw) : []; }
+    catch(e){ return []; }
+  }
+  function writeProfiles(profiles){
+    try{ localStorage.setItem(STORAGE_PROFILES, JSON.stringify(profiles)); return true; }
+    catch(e){ return false; }
+  }
+  function renderProfiles(){
+    var profiles = readProfiles();
+    elProfileList.innerHTML = '';
+    profiles.forEach(function(p, i){
+      var li = document.createElement('li');
+      var name = document.createElement('span'); name.className = 'pname'; name.textContent = p.name || p.device || 'Unnamed profile';
+      var meta = document.createElement('span'); meta.className = 'pmeta';
+      meta.textContent = p.provider + ' · ' + (p.device || 'no device') + ' · every ' + (p.interval || 30) + 's' + (p.savedAt ? ' · saved ' + p.savedAt : '');
+      var loadBtn = document.createElement('button'); loadBtn.type = 'button'; loadBtn.className = 'secondary'; loadBtn.textContent = 'Load';
+      loadBtn.addEventListener('click', function(){ loadProfile(i); });
+      var delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'secondary'; delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', function(){ deleteProfile(i); });
+      li.appendChild(name); li.appendChild(meta); li.appendChild(loadBtn); li.appendChild(delBtn);
+      elProfileList.appendChild(li);
+    });
+    if(elProfilesEmpty) elProfilesEmpty.hidden = profiles.length > 0;
+    $('diagProfiles').textContent = profiles.length + ' of ' + MAX_PROFILES;
+    return profiles;
+  }
+  function loadProfile(i){
+    var profiles = readProfiles();
+    var p = profiles[i]; if(!p) return;
+    select(p.provider && providers.some(function(x){return x.id===p.provider;}) ? p.provider : 'demo');
+    elDeviceId.value = p.device || '';
+    elProfileName.value = p.name || '';
+    elApiUrl.value = p.url || '';
+    elApiKey.value = p.key || '';
+    elInterval.value = p.interval || 30;
+    renderValidation();
+    showResult('demo', 'Profile “' + (p.name || p.device || 'Unnamed') + '” loaded. Tap “Test connection” to check it — no live call is made.');
+    logDemo('Demo: profile loaded \u2014 ' + (p.name || p.device || 'Unnamed') + ' (' + p.provider + ').');
+  }
+  function deleteProfile(i){
+    var profiles = readProfiles();
+    var removed = profiles.splice(i, 1)[0];
+    writeProfiles(profiles); renderProfiles();
+    showResult('demo', 'Profile deleted locally' + (removed ? ' (“' + (removed.name || removed.device || 'Unnamed') + '”).' : '.'));
+    logDemo('Demo: profile deleted locally.');
+  }
+  function migrateLegacy(){
+    try{
+      var raw = localStorage.getItem(STORAGE_LEGACY);
+      if(!raw) return;
+      var old = JSON.parse(raw);
+      if(old && (old.device || old.url)){
+        var profiles = readProfiles();
+        if(profiles.length < MAX_PROFILES){
+          profiles.push({ provider: old.provider || 'generic', name: old.device || 'Migrated setup', device: old.device || '', url: old.url || '', key: old.key || '', interval: Number(old.interval) || 30, savedAt: timeNow() });
+          writeProfiles(profiles);
+          logDemo('Demo: older v1 setup moved into Saved profiles.');
+        }
+      }
+      localStorage.removeItem(STORAGE_LEGACY);
+    }catch(e){ /* leave legacy data alone if it cannot be read */ }
+  }
+  /* ---------- Mode / results ---------- */
   function showResult(kind, text){
-    var r = document.getElementById('testResult');
+    var r = $('testResult');
     r.className = kind; r.style.display = 'block'; r.textContent = text;
   }
   function setMode(mode, source){
     elModeBadge.textContent = mode === 'demo' ? 'DEMO MODE' : 'CONNECTED — ' + mode.toUpperCase();
+    $('diagMode').textContent = mode === 'demo' ? 'Demo mode' : 'Connected — ' + mode;
     elStatSource.textContent = source;
     elLiveNote.textContent = mode === 'demo'
       ? 'Demo mode — 1 simulated vehicle on a demo map. No real GPS, no real vehicle, no real location.'
@@ -201,77 +531,298 @@ button:focus-visible, input:focus-visible, select:focus-visible, .provider:focus
     if(mode === 'demo'){
       elStatLat.textContent = '— demo —';
       elStatLng.textContent = '— demo —';
-      elStatSpeed.textContent = '42 km/h (demo)';
+      elStatSpeed.textContent = demoState.speed + ' km/h (demo)';
     } else {
       elStatLat.textContent = 'Waiting for device…';
       elStatLng.textContent = 'Waiting for device…';
       elStatSpeed.textContent = 'Waiting for device…';
     }
-    elStatUpdated.textContent = new Date().toLocaleTimeString();
+    elStatUpdated.textContent = timeNow();
   }
-  document.getElementById('testBtn').addEventListener('click', function(){
-    var device = document.getElementById('deviceId').value.trim();
-    var url = document.getElementById('apiUrl').value.trim();
-    var key = document.getElementById('apiKey').value.trim();
+  /* ---------- Demo simulator (simulated only) ---------- */
+  var pin = $('pin');
+  function renderDemo(){
+    var wp = route[demoState.waypoint];
+    pin.style.transform = 'translate(' + wp.x + 'px,' + wp.y + 'px)';
+    $('statHeading').textContent = demoState.heading + ' (demo)';
+    $('statDistance').textContent = demoState.distanceKm.toFixed(2) + ' km (demo)';
+    var pct = Math.round((demoState.waypoint / (route.length - 1)) * 100);
+    $('demoProgressFill').style.width = pct + '%';
+    $('demoProgressBar').setAttribute('aria-valuenow', String(pct));
+    $('demoProgressText').textContent = 'Demo route: ' + pct + '% — simulated only, not a real journey.';
+    $('statSpeed').textContent = demoState.speed + ' km/h (demo)';
+    $('demoSpeedValue').textContent = demoState.speed + ' km/h (demo)';
+  }
+  function demoTick(){
+    if(!demoState.playing) return false;
+    if(elModeBadge.textContent !== 'DEMO MODE') return false;
+    demoState.waypoint = (demoState.waypoint + 1) % route.length;
+    if(demoState.waypoint === 0) demoState.distanceKm = 0;
+    else demoState.distanceKm += (demoState.speed / 3600) * 2;
+    demoState.heading = route[demoState.waypoint].heading;
+    renderDemo();
+    elStatUpdated.textContent = timeNow();
+    return true;
+  }
+  setInterval(function(){
+    if(document.hidden) return;
+    demoTick();
+  }, 2000);
+  $('demoPlayBtn').addEventListener('click', function(){
+    demoState.playing = !demoState.playing;
+    this.textContent = demoState.playing ? 'Pause demo' : 'Resume demo';
+    this.setAttribute('aria-pressed', String(demoState.playing));
+    logDemo('Demo: demo simulator ' + (demoState.playing ? 'resumed' : 'paused') + '.');
+  });
+  $('demoSpeed').addEventListener('input', function(){
+    demoState.speed = Number(this.value) || 42;
+    renderDemo();
+  });
+  $('demoSpeed').addEventListener('change', function(){
+    logDemo('Demo: demo speed set to ' + demoState.speed + ' km/h (demo).');
+  });
+  /* ---------- Downloads (local files only, no network) ---------- */
+  function downloadFile(filename, content, type){
+    try{
+      var blob = new Blob([content], { type: type || 'text/plain' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 1000);
+      return true;
+    }catch(e){ return false; }
+  }
+  function copyText(text, noteEl){
+    function done(ok){
+      if(noteEl) noteEl.style.display = ok ? 'block' : 'none';
+      if(ok) logDemo('Demo: example JSON copied to clipboard.');
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
+    } else {
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand ? document.execCommand('copy') : false;
+        document.body.removeChild(ta); done(ok);
+      }catch(e){ done(false); }
+    }
+  }
+  /* ---------- Buttons ---------- */
+  $('testBtn').addEventListener('click', function(){
+    var result = renderValidation();
     if(selected === 'demo'){
       logDemo('Demo: connection test \u2014 demo mode, no connection needed.');
+      addHistory('demo', 'Demo mode — no connection needed');
       showResult('demo', 'Demo mode — no connection needed. Simulated vehicle is running.');
       setMode('demo', 'Demo mode — simulated device');
       return;
     }
     if(selected === 'phone'){
-      if(!('geolocation' in navigator)){ showResult('bad', 'Phone GPS not available in this browser.'); return; }
-      logDemo('Demo: connection test \u2014 phone GPS available in this browser (permission required).');
-      showResult('ok', 'Phone GPS is available in this browser. Your browser will ask permission when you turn it on — location is only used on this device.');
-      setMode('phone', 'Phone GPS (browser geolocation) — permission required');
+      if(!('geolocation' in navigator)){
+        addHistory('phone', 'Not available in this browser');
+        showResult('bad', 'Phone GPS not available in this browser.');
+        return;
+      }
+      logDemo('Demo: connection test \u2014 phone GPS available in this browser (permission required). No location was requested.');
+      addHistory('phone', 'Available — no location requested');
+      showResult('ok', 'Phone GPS is available in this browser. This connector never requests your phone location — to use a phone as a source, use its GPS-sharing app\u2019s HTTP feed via the Generic provider.');
+      setMode('phone', 'Phone GPS (browser geolocation) — support check only, no location requested');
       return;
     }
-    if(!device){ showResult('bad', 'Not connected — enter a Device ID / Vehicle name first.'); return; }
-    if(!url || !/^https?:\/\/.+/.test(url)){ showResult('bad', 'Not connected — enter a valid API URL starting with http:// or https://'); return; }
-    if(!key){ showResult('bad', 'Not connected — enter your API key / token. It is stored locally only.'); return; }
-    // No real network call is made here: this only checks the settings format.
-    // A real fetch would only ever go to the URL the user entered.
+    if(!result.ok){
+      var firstFail = result.checks.find(function(c){ return c.status==='fail'; });
+      addHistory(selected, 'Not connected — ' + (firstFail ? firstFail.label : 'check failed'));
+      showResult('bad', 'Not connected — ' + (firstFail ? firstFail.hint : 'check the setup above.'));
+      logDemo('Demo: connection test \u2014 settings failed the format check for ' + selected + '.');
+      return;
+    }
+    var device = elDeviceId.value.trim();
+    var url = elApiUrl.value.trim();
+    // No live call is made here: this only checks the settings format.
+    // A real connection would only ever go to the URL the user entered.
     logDemo('Demo: connection test \u2014 settings look valid for ' + selected + ' (' + device + '); no live call made.');
-    showResult('ok', 'Settings look valid for ' + selected + ' (' + device + '). No live call was made from this test — connect to start receiving data from your device at the URL you entered.');
+    addHistory(selected, result.warnings ? 'Settings valid with a warning' : 'Settings look valid — no live call made');
+    showResult(result.warnings ? 'warn' : 'ok',
+      'Settings look valid for ' + selected + ' (' + device + ').' +
+      (result.warnings ? ' Note: http:// is not encrypted — use https:// if your provider supports it.' : '') +
+      ' No live call was made from this test — connect to start receiving data from your device at the URL you entered.');
     setMode(selected, selected + ' — ' + device + ' at ' + url);
   });
-  document.getElementById('saveBtn').addEventListener('click', function(){
-    try{
-      localStorage.setItem('xgo_gps_link_v1', JSON.stringify({provider:selected, device:document.getElementById('deviceId').value, url:document.getElementById('apiUrl').value, key:document.getElementById('apiKey').value, interval:document.getElementById('interval').value}));
-      document.getElementById('saveNote').style.display = 'block';
-      logDemo('Demo: setup saved locally in this browser only.');
-    }catch(e){ showResult('bad', 'Could not save locally in this browser.'); }
+  $('saveBtn').addEventListener('click', function(){
+    var result = renderValidation();
+    var device = elDeviceId.value.trim();
+    if(selected!=='demo' && selected!=='phone' && !device){
+      showResult('bad', 'Not saved — enter a Device ID / Vehicle name first.');
+      return;
+    }
+    var profiles = readProfiles();
+    if(profiles.length >= MAX_PROFILES){
+      showResult('bad', 'Not saved — profile list is full (5). Delete a profile first.');
+      return;
+    }
+    var profile = {
+      provider: selected,
+      name: elProfileName.value.trim() || device || (selected==='demo' ? 'Demo profile' : selected + ' profile'),
+      device: device,
+      url: elApiUrl.value.trim(),
+      key: elApiKey.value,
+      interval: Number(elInterval.value) || 30,
+      savedAt: timeNow()
+    };
+    profiles.push(profile);
+    if(!writeProfiles(profiles)){ showResult('bad', 'Could not save locally in this browser.'); return; }
+    renderProfiles();
+    $('saveNote').style.display = 'block';
+    $('diagSaved').textContent = timeNow() + ' — ' + profile.name;
+    showResult('demo', 'Saved locally as profile “' + profile.name + '”. Nothing was sent to any server.' + (result.warnings ? ' Note: the setup check has a warning — see above.' : ''));
+    logDemo('Demo: setup saved locally in this browser only (' + profile.name + ').');
   });
-  document.getElementById('demoBtn').addEventListener('click', function(){
+  $('demoBtn').addEventListener('click', function(){
     select('demo'); setMode('demo', 'Demo mode — simulated device');
     logDemo('Demo: demo mode on \u2014 1 simulated vehicle.');
     showResult('demo', 'Demo mode on — 1 simulated vehicle.');
   });
-  document.getElementById('disconnectBtn').addEventListener('click', function(){
-    try{ localStorage.removeItem('xgo_gps_link_v1'); }catch(e){}
+  $('disconnectBtn').addEventListener('click', function(){
     select('demo'); setMode('demo', 'Demo mode — simulated device');
     logDemo('Demo: disconnected \u2014 back to demo mode.');
     showResult('demo', 'Disconnected. Back to Demo mode.');
   });
-  // Demo pin drifts slightly, simulated only.
-  // v1.2 perf: transform (compositor-only, no layout) instead of style.left,
-  // cached nodes, and no work while the tab is hidden.
-  var pin = document.getElementById('pin'), x = 180;
-  setInterval(function(){
-    if(document.hidden) return;
-    if(elModeBadge.textContent !== 'DEMO MODE') return;
-    x = (x + 8) % 320; pin.style.transform = 'translateX(' + (x - 180) + 'px)';
-    elStatUpdated.textContent = new Date().toLocaleTimeString();
-  }, 4000);
-  document.getElementById('demo-log-clear').addEventListener('click', function(){
+  $('showKeyBtn').addEventListener('click', function(){
+    var show = elApiKey.type === 'password';
+    elApiKey.type = show ? 'text' : 'password';
+    this.textContent = show ? 'Hide key' : 'Show key';
+    this.setAttribute('aria-pressed', String(show));
+  });
+  $('exportBtn').addEventListener('click', function(){
+    var data = {
+      app: 'Xgo GPS Link', version: 'v' + VERSION,
+      exportedAt: new Date().toISOString(),
+      provider: selected,
+      device: elDeviceId.value.trim(),
+      url: elApiUrl.value.trim(),
+      interval: Number(elInterval.value) || 30,
+      note: 'API key intentionally left out of this export.'
+    };
+    var ok = downloadFile('xgo-gps-link-setup-v100.json', JSON.stringify(data, null, 2), 'application/json');
+    showResult(ok ? 'demo' : 'bad', ok ? 'Setup exported as a local file (API key left out).' : 'Export failed in this browser.');
+    logDemo('Demo: setup exported locally (no key included).');
+  });
+  $('importBtn').addEventListener('click', function(){ $('importFile').click(); });
+  $('importFile').addEventListener('change', function(){
+    var file = this.files && this.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var data = JSON.parse(String(reader.result || ''));
+        if(!data || typeof data !== 'object') throw new Error('not an object');
+        if(data.provider && !providers.some(function(x){return x.id===data.provider;})) throw new Error('unknown provider');
+        if(data.device && typeof data.device !== 'string') throw new Error('bad device');
+        if(data.url && !/^https?:\/\//.test(data.url)) throw new Error('bad url');
+        select(data.provider || 'generic');
+        if(typeof data.device === 'string') elDeviceId.value = data.device;
+        if(typeof data.url === 'string') elApiUrl.value = data.url;
+        if(data.interval) elInterval.value = data.interval;
+        renderValidation();
+        showResult('demo', 'Setup imported locally. Any API key in the file was ignored — enter your key again if needed.');
+        logDemo('Demo: setup imported from a local file (key ignored).');
+      }catch(e){
+        showResult('bad', 'Import failed — that file is not a valid Xgo GPS Link setup file.');
+        logDemo('Demo: setup import failed \u2014 invalid file.');
+      }
+      $('importFile').value = '';
+    };
+    reader.onerror = function(){ showResult('bad', 'Import failed — the file could not be read.'); $('importFile').value = ''; };
+    reader.readAsText(file);
+  });
+  var clearArmed = false, clearTimer = null;
+  $('clearBtn').addEventListener('click', function(){
+    if(!clearArmed){
+      clearArmed = true;
+      this.textContent = 'Tap again to confirm clear';
+      var self = this;
+      clearTimer = setTimeout(function(){ clearArmed = false; self.textContent = 'Clear all local data'; }, 5000);
+      return;
+    }
+    clearTimeout(clearTimer); clearArmed = false;
+    this.textContent = 'Clear all local data';
+    try{ localStorage.removeItem(STORAGE_PROFILES); localStorage.removeItem(STORAGE_LEGACY); }catch(e){}
+    renderProfiles();
+    testHistory = []; renderHistory();
+    $('diagSaved').textContent = 'Never this session';
+    $('diagTest').textContent = 'Not tested yet';
+    select('demo'); setMode('demo', 'Demo mode — simulated device');
+    showResult('demo', 'All local GPS Link data cleared. Back to Demo mode.');
+    logDemo('Demo: all local data cleared.');
+  });
+  $('copyJsonBtn').addEventListener('click', function(){
+    copyText($('jsonExample').textContent, $('copyNote'));
+  });
+  $('demo-log-clear').addEventListener('click', function(){
     if(demoLogList) demoLogList.innerHTML = '';
     if(demoLogEmpty) demoLogEmpty.hidden = false;
   });
+  $('demo-log-export').addEventListener('click', function(){
+    var lines = ['Xgo GPS Link v' + VERSION + ' — DEMO log (simulated entries only)', 'Exported: ' + new Date().toISOString(), ''];
+    var items = demoLogList ? demoLogList.querySelectorAll('li') : [];
+    items.forEach(function(li){ lines.push(li.textContent.trim()); });
+    if(!items.length) lines.push('(No demo entries yet.)');
+    var ok = downloadFile('xgo-gps-link-demo-log-v100.txt', lines.join('\n'), 'text/plain');
+    showResult(ok ? 'demo' : 'bad', ok ? 'Demo log exported as a local file.' : 'Export failed in this browser.');
+  });
+  /* ---------- Live validation (debounced) ---------- */
+  var validateTimer = null;
+  [elDeviceId, elApiUrl, elApiKey, elInterval].forEach(function(input){
+    input.addEventListener('input', function(){
+      clearTimeout(validateTimer);
+      validateTimer = setTimeout(renderValidation, 250);
+    });
+  });
+  /* ---------- Theme ---------- */
+  function applyTheme(theme){
+    document.documentElement.setAttribute('data-theme', theme);
+    $('themeBtn').textContent = theme === 'dark' ? 'Light theme' : 'Dark theme';
+    try{ localStorage.setItem(STORAGE_THEME, theme); }catch(e){}
+  }
+  $('themeBtn').addEventListener('click', function(){
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    logDemo('Demo: theme switched to ' + next + '.');
+  });
+  (function initTheme(){
+    var saved = null;
+    try{ saved = localStorage.getItem(STORAGE_THEME); }catch(e){}
+    if(saved === 'light' || saved === 'dark'){ applyTheme(saved); return; }
+    var prefersLight = false;
+    try{ prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches; }catch(e){}
+    applyTheme(prefersLight ? 'light' : 'dark');
+  })();
+  /* ---------- Init ---------- */
+  $('diagSession').textContent = sessionStart.toLocaleTimeString('en-AU');
+  try{
+    $('diagStorage').textContent = ('localStorage' in window) ? 'Local only — this browser' : 'Local storage unavailable in this browser';
+  }catch(e){ $('diagStorage').textContent = 'Local storage unavailable in this browser'; }
+  migrateLegacy();
+  renderProfiles();
+  select('demo');
+  renderValidation();
+  renderDemo();
   demoLogReady = true;
   logDemo('Demo log started \u2014 simulated entries only; nothing is sent anywhere.');
   logDemo('Demo mode by default \u2014 1 simulated vehicle, no real GPS, no live location invented.');
   // Expose for tests
-  window.__gpsLink = {version: 'v1.2', select: select, getSelected: function(){return selected;}, setMode: setMode, logDemo: logDemo};
+  window.__gpsLink = {
+    version: 'v' + VERSION, select: select,
+    getSelected: function(){ return selected; },
+    setMode: setMode, logDemo: logDemo,
+    validateSetup: validateSetup, renderValidation: renderValidation,
+    getProfiles: readProfiles, getTestHistory: function(){ return testHistory.slice(); },
+    getDemoState: function(){ return { playing: demoState.playing, speed: demoState.speed, waypoint: demoState.waypoint, distanceKm: demoState.distanceKm, heading: demoState.heading }; },
+    demoTick: demoTick, getProviders: function(){ return providers.map(function(p){ return p.id; }); }
+  };
 })();
 </script>
 </body>
